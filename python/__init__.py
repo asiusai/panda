@@ -13,7 +13,6 @@ from functools import wraps, partial
 from itertools import accumulate
 
 import opendbc
-from opendbc.car.structs import CarParams
 
 from .base import BaseHandle
 from .constants import BASEDIR, FW_PATH, McuType, compute_version_hash
@@ -699,7 +698,11 @@ class Panda:
   def inject_readback_fault(self, test):
     self._handle.controlWrite(Panda.REQUEST_OUT, 0xf5, test, 0, b'')
 
-  def set_safety_mode(self, mode=CarParams.SafetyModel.silent, param=0):
+  def set_safety_mode(self, mode=None, param=0):
+    if mode is None:
+      # opendbc.car loads numpy: 1 s on a small core at each pandad start. Load it only here.
+      from opendbc.car.structs import CarParams
+      mode = CarParams.SafetyModel.silent
     self._handle.controlWrite(Panda.REQUEST_OUT, 0xdc, mode, param, b'')
 
   def set_obd(self, obd):
