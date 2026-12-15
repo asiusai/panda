@@ -155,10 +155,12 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
         resp_len = 4U;
       }
       break;
+    #ifdef ALLOW_DEBUG
     // **** 0xc5: DEBUG: drive relay
     case 0xc5:
       set_intercept_relay((req->param1 & 0x1U), (req->param1 & 0x2U));
       break;
+    #endif
     // **** 0xc6: DEBUG: read SOM GPIO
     case 0xc6:
       resp[0] = current_board->read_som_gpio();
@@ -204,19 +206,23 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
     // **** 0xd3: get first 64 bytes of signature
     case 0xd3:
       {
-        resp_len = 64;
-        char * code = (char*)app_start;
-        int code_len = app_start[0];
-        (void)memcpy(resp, &code[code_len], resp_len);
+        uint32_t code_len = (uint32_t)app_start[0];
+        if (code_len <= (sizeof(app_start) - 128U)) {
+          resp_len = 64U;
+          char * code = (char*)app_start;
+          (void)memcpy(resp, &code[code_len], resp_len);
+        }
       }
       break;
     // **** 0xd4: get second 64 bytes of signature
     case 0xd4:
       {
-        resp_len = 64;
-        char * code = (char*)app_start;
-        int code_len = app_start[0];
-        (void)memcpy(resp, &code[code_len + 64], resp_len);
+        uint32_t code_len = (uint32_t)app_start[0];
+        if (code_len <= (sizeof(app_start) - 128U)) {
+          resp_len = 64U;
+          char * code = (char*)app_start;
+          (void)memcpy(resp, &code[code_len + 64U], resp_len);
+        }
       }
       break;
     // **** 0xd6: get version

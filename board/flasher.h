@@ -1,8 +1,11 @@
 #ifndef BOARD_FLASHER_H
 #define BOARD_FLASHER_H
 
-// from the linker script
+// from the linker script (STM32H7 1 MB flash: 0x08000000..0x08100000, app at 0x08020000)
 #define APP_START_ADDRESS 0x8020000U
+#ifndef APP_END_ADDRESS
+#define APP_END_ADDRESS   0x8100000U
+#endif
 
 // flasher state variables
 uint32_t *prog_ptr = NULL;
@@ -109,11 +112,15 @@ int comms_can_read(uint8_t *data, uint32_t max_len) {
 void refresh_can_tx_slots_available(void) {}
 
 void comms_endpoint2_write(const uint8_t *data, uint32_t len) {
+  if (!unlocked || (prog_ptr == NULL)) {
+    return;
+  }
   led_set(LED_RED, 0);
   for (uint32_t i = 0; i < len/4; i++) {
-    flash_write_word(prog_ptr, *(uint32_t*)(data+(i*4)));
-
-    //*(uint64_t*)(&spi_tx_buf[0x30+(i*4)]) = *prog_ptr;
+    if ((uintptr_t)prog_ptr >= APP_END_ADDRESS) {
+      break;
+    }
+    flash_write_word(prog_ptr, *(const uint32_t*)(data+(i*4)));
     prog_ptr++;
   }
   led_set(LED_RED, 1);

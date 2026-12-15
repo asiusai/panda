@@ -53,8 +53,11 @@ int comms_can_read(uint8_t *data, uint32_t max_len) {
     uint32_t overflow_len = MIN(max_len - pos, can_read_buffer.ptr);
     (void)memcpy(&data[pos], can_read_buffer.data, overflow_len);
     pos += overflow_len;
-    (void)memcpy(can_read_buffer.data, &can_read_buffer.data[overflow_len], can_read_buffer.ptr - overflow_len);
-    can_read_buffer.ptr -= overflow_len;
+    uint32_t remaining = can_read_buffer.ptr - overflow_len;
+    for (uint32_t i = 0U; i < remaining; i++) {
+      can_read_buffer.data[i] = can_read_buffer.data[overflow_len + i];
+    }
+    can_read_buffer.ptr = remaining;
   }
 
   if (can_read_buffer.ptr == 0U) {

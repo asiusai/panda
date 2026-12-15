@@ -47,9 +47,9 @@ int main(void) {
     soft_flasher_start();
   }
 
-  // validate length
+  // validate length: app starts at 0x08020000 in 1 MB STM32H7 flash (0x08000000..0x08100000)
   int len = (int)app_start[0];
-  if ((len < 8) || (len > (0x1000000 - 0x4000 - 4 - RSANUMBYTES))) goto fail;
+  if ((len < 12) || (len > (0x100000 - 0x20000 - RSANUMBYTES))) goto fail;
 
   // compute SHA hash
   uint8_t digest[SHA_DIGEST_SIZE];
