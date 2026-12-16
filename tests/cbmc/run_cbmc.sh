@@ -84,7 +84,7 @@ run_proof proof_spi.c proof_spi_cs_rising_state_machine --unwindset crc32_init.0
 echo "== Panda control handler, faults, bootkick, Asius board ID =="
 run_proof proof_main_comms.c proof_main_comms_release_bounds --unwind 70 --slice-formula
 run_proof proof_main_comms.c proof_faults_permanent_sticky -DCBMC_TEST_PERMANENT_FAULTS --unwind 10
-run_proof proof_main_comms.c proof_bootkick_wake_on_can --unwind 30
+run_proof proof_main_comms.c proof_bootkick_rising_edge --unwind 30
 run_proof proof_main_comms.c proof_asius_board_detection --unwind 5
 run_proof proof_main_comms.c proof_main_comms_0xc5_blocked_in_release --unwind 10
 run_proof proof_main_comms.c proof_main_comms_0xd3_0xd4_bounds --unwind 10 --slice-formula

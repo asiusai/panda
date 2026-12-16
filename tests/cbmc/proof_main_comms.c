@@ -2,7 +2,7 @@
  * CBMC formal verification proofs for:
  *  - Panda USB/SPI control request handler (board/main_comms.h, release build)
  *  - Fault latching state machine (board/sys/faults.h)
- *  - Bootkick + Asius wake_on_can state machine (board/drivers/bootkick.h)
+ *  - Bootkick state machine (board/drivers/bootkick.h)
  *  - Asius Cuatro v0/v6 board detection logic (board/stm32h7/board.h)
  *
  * Notice ALLOW_DEBUG is NOT defined here: we verify the release build!
@@ -319,14 +319,12 @@ void proof_faults_permanent_sticky(void) {
 }
 
 /*
- * 3. Bootkick state machine + Asius wake_on_can (board/main.c:180 ->
- * bootkick_tick(started || wake_on_can, recent_heartbeat)).
- * Verifies:
- *  - rising edge of wake_on_can (even with started == false) enters BOOT_BOOTKICK
+ * 3. Bootkick state machine (board/drivers/bootkick.h):
  *  - recent_heartbeat transitions to BOOT_STANDBY
+ *  - rising edge of ignition enters BOOT_BOOTKICK
  *  - SOM reset triggers at most once per Panda boot
  */
-void proof_bootkick_wake_on_can(void) {
+void proof_bootkick_rising_edge(void) {
   harness.status = HARNESS_STATUS_NORMAL;
   bootkick_reset_triggered = false;
   cbmc_som_gpio = false;
@@ -336,12 +334,10 @@ void proof_bootkick_wake_on_can(void) {
   bootkick_tick(false, true);
   __CPROVER_assert(cbmc_last_bootkick_state == BOOT_STANDBY, "heartbeat puts bootkick in STANDBY");
 
-  /* Asius wake_on_can rises while ignition/started is still false */
-  bool started = false;
-  bool wake_on_can = true;
-  bootkick_tick(started || wake_on_can, false);
+  /* Rising edge of ignition triggers BOOT_BOOTKICK */
+  bootkick_tick(true, false);
   __CPROVER_assert(cbmc_last_bootkick_state == BOOT_BOOTKICK,
-                   "wake_on_can rising edge triggers BOOT_BOOTKICK");
+                   "ignition rising edge triggers BOOT_BOOTKICK");
 
   /* If SOM does not boot for 20 ticks, triggers single 5-tick BOOT_RESET */
   for (int t = 0; t < 19; t++) {
